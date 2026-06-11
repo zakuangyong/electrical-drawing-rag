@@ -1,0 +1,2 @@
+[console_scripts]
+electrical-rag = electrical_rag.cli:main

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="电气原理图多模态 RAG 推理工作台" />
+    <title>电气图纸推理工作台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主内容</a>
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 5h18v6H7zm0 16h18v6H7zm4-10v10m10-10v10M5 16h22" /></svg>
+        </div>
+        <div>
+          <p class="eyebrow">Electrical Drawing RAG</p>
+          <h1>电气图纸推理工作台</h1>
+        </div>
+      </div>
+      <div class="system-status" id="systemStatus" aria-live="polite">
+        <span class="status-dot"></span>
+        <span>正在连接服务</span>
+      </div>
+    </header>
+
+    <main id="main" class="workspace">
+      <section class="control-panel" aria-labelledby="taskTitle">
+        <div class="section-heading">
+          <div>
+            <p class="section-index">01 / INPUT</p>
+            <h2 id="taskTitle">推理任务</h2>
+          </div>
+          <button class="icon-button" id="resetButton" type="button" aria-label="重置任务" title="重置任务">
+            <svg viewBox="0 0 24 24"><path d="M4 4v6h6M20 20v-6h-6M5.6 15a7 7 0 0 0 11.8 2.4L20 14M4 10l2.6-3.4A7 7 0 0 1 18.4 9" /></svg>
+          </button>
+        </div>
+
+        <form id="analysisForm" novalidate>
+          <label class="drop-zone" id="dropZone" for="pdfInput">
+            <input id="pdfInput" name="pdf" type="file" accept="application/pdf,.pdf" />
+            <span class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v5h14v-5" /></svg>
+            </span>
+            <strong id="dropTitle">拖入 PDF 图纸</strong>
+            <span id="dropHint">或点击选择文件，单次分析一份图纸</span>
+          </label>
+
+          <div class="file-card hidden" id="fileCard">
+            <div class="file-icon" aria-hidden="true">PDF</div>
+            <div class="file-copy">
+              <strong id="fileName"></strong>
+              <span id="fileSize"></span>
+            </div>
+            <button class="icon-button" id="removeFile" type="button" aria-label="移除文件">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          </div>
+
+          <fieldset class="field-group">
+            <legend>运行模式</legend>
+            <label class="radio-card">
+              <input type="radio" name="provider" value="openai_compatible" checked />
+              <span>
+                <strong>多模态模型</strong>
+                <small>使用 .env 中配置的视觉模型与知识库参考图</small>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="provider" value="heuristic" />
+              <span>
+                <strong>离线规则</strong>
+                <small>用于链路测试，不调用外部模型</small>
+              </span>
+            </label>
+          </fieldset>
+
+          <div class="config-card">
+            <div class="config-row">
+              <span>模型</span>
+              <strong id="modelName">读取中</strong>
+            </div>
+            <div class="config-row">
+              <span>知识库</span>
+              <strong id="knowledgeSummary">读取中</strong>
+            </div>
+            <div class="config-row">
+              <span>图片样本</span>
+              <strong id="componentCount">--</strong>
+            </div>
+          </div>
+
+          <label class="cache-option">
+            <input id="forceRefresh" type="checkbox" checked />
+            <span>
+              <strong>强制重新调用模型</strong>
+              <small>关闭后，相同图纸和提示词可能直接复用模型缓存</small>
+            </span>
+          </label>
+
+          <button class="primary-button" id="submitButton" type="submit" disabled>
+            <span class="button-label">开始推理</span>
+            <span class="spinner" aria-hidden="true"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
+          </button>
+          <p class="form-message" id="formMessage" role="alert"></p>
+        </form>
+      </section>
+
+      <section class="result-panel" aria-labelledby="resultTitle">
+        <div class="section-heading result-heading">
+          <div>
+            <p class="section-index">02 / OUTPUT</p>
+            <h2 id="resultTitle">推理结果</h2>
+          </div>
+          <div class="result-actions hidden" id="resultActions">
+            <button class="secondary-button" id="copyButton" type="button">
+              <svg viewBox="0 0 24 24"><path d="M8 8h11v11H8zM5 16H4V4h12v1" /></svg>
+              复制 JSON
+            </button>
+            <button class="secondary-button" id="downloadButton" type="button">
+              <svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
+              下载
+            </button>
+          </div>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="blueprint">
+            <span></span><span></span><span></span>
+            <svg viewBox="0 0 120 100"><path d="M10 50h22l8-18 16 38 12-28 10 8h32M38 18v18m42 28v18" /></svg>
+          </div>
+          <h3>等待图纸输入</h3>
+          <p>上传 PDF 并执行推理后，这里将展示回路分类、标签值、证据和置信度。</p>
+        </div>
+
+        <div class="loading-state hidden" id="loadingState" aria-live="polite">
+          <div class="scan-frame"><span></span></div>
+          <h3>正在解析电气图纸</h3>
+          <p id="loadingText">渲染页面并检索知识库...</p>
+          <div class="progress-track"><span></span></div>
+          <small>多模态推理可能需要 1–3 分钟，请保持页面打开</small>
+        </div>
+
+        <div class="result-content hidden" id="resultContent">
+          <div class="summary-grid">
+            <article class="summary-card primary-summary">
+              <span>回路类型</span>
+              <strong id="circuitType">--</strong>
+              <div class="confidence-line">
+                <span>分类置信度</span>
+                <b id="circuitConfidence">--</b>
+              </div>
+            </article>
+            <article class="summary-card">
+              <span>识别属性</span>
+              <strong id="attributeTotal">--</strong>
+              <small id="attributeBreakdown">--</small>
+            </article>
+            <article class="summary-card">
+              <span>推理耗时</span>
+              <strong id="elapsedTime">--</strong>
+              <small id="providerName">--</small>
+            </article>
+          </div>
+
+          <nav class="tabs" aria-label="结果视图">
+            <button class="tab active" type="button" data-tab="attributes">属性结果</button>
+            <button class="tab" type="button" data-tab="facts">补充信息</button>
+            <button class="tab" type="button" data-tab="json">原始 JSON</button>
+          </nav>
+
+          <div class="tab-panel" id="attributesPanel">
+            <div class="filter-row">
+              <label>
+                <span class="sr-only">筛选属性</span>
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+                <input id="attributeFilter" type="search" placeholder="筛选标签或标签值" />
+              </label>
+              <span id="visibleCount"></span>
+            </div>
+            <div class="attribute-list" id="attributeList"></div>
+          </div>
+
+          <div class="tab-panel hidden" id="factsPanel">
+            <div class="facts-grid" id="factsGrid"></div>
+            <div class="warning-box hidden" id="warningBox">
+              <strong>系统提示</strong>
+              <ul id="warningList"></ul>
+            </div>
+          </div>
+
+          <div class="tab-panel hidden" id="jsonPanel">
+            <pre id="jsonOutput"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

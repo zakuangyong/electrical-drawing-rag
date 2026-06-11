@@ -1,0 +1,247 @@
+Metadata-Version: 2.4
+Name: electrical-drawing-rag
+Version: 0.1.0
+Summary: RAG pipeline for extracting constrained label-value pairs from electrical drawing PDFs.
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: openpyxl>=3.1
+Requires-Dist: Pillow>=10.0
+Requires-Dist: pypdf>=5.0
+Requires-Dist: PyMuPDF>=1.24
+Provides-Extra: api
+Requires-Dist: fastapi>=0.115; extra == "api"
+Requires-Dist: python-multipart>=0.0.18; extra == "api"
+Requires-Dist: uvicorn>=0.34; extra == "api"
+Provides-Extra: dev
+Requires-Dist: pytest>=8.0; extra == "dev"
+
+# Electrical Drawing RAG
+
+面向成套低压电气原理图 PDF 的受约束信息抽取项目。系统使用：
+
+1. PDF 文本层和页面图像解析；
+2. XLSX 构建的结构化知识库；
+3. 视觉语言模型进行回路分类和属性抽取；
+4. 枚举归一化、缺失值和越界值校验；
+5. JSON 格式输出标签、标签值、证据和置信度。
+
+知识库还支持元器件参考图片，可以保存图片与元器件标签、类型、型号、别名和适用
+回路之间的对应关系。分析时会检索相关参考图，并与 PDF 页面一同提交给视觉模型。
+
+## 架构
+
+```text
+PDF
+ ├─ 文本层提取
+ └─ 页面高分辨率渲染
+          ↓
+回路类型候选检索
+          ↓
+视觉模型回路分类
+          ↓
+从知识库检索该回路的标签和候选值
+          ↓
+视觉模型逐标签抽取
+          ↓
+枚举校验、归一化、置信度与证据输出
+```
+
+XLSX 是事实约束源，不需要把标签枚举写死在模型权重中。更新 Excel 后重新执行
+`build-kb` 即可。
+
+多模态知识库目录结构：
+
+```text
+data/index/
+├─ knowledge.json
+└─ assets/
+   └─ components/
+      ├─ 01ab...png
+      └─ 17cd...jpg
+```
+
+`knowledge.json` 保存元器件元数据和视觉指纹，图片使用相对路径，因此整个
+`data/index` 目录可以一起复制、版本化或部署。
+
+## 安装
+
+```powershell
+cd C:\Users\Lenovo\Documents\Codex\electrical-drawing-rag
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+```
+
+需要 HTTP API 时：
+
+```powershell
+pip install -e ".[api]"
+```
+
+## 构建知识库
+
+```powershell
+electrical-rag build-kb `
+  --xlsx "D:\work\中安\其他事项\产品可行性\成套低压二次原理图属性_20160528_v0.1.XLSX" `
+  --output "data\index\knowledge.json"
+```
+
+生成的知识库包含：
+
+- 原理图回路类型；
+- 每种回路对应的属性编码和属性名称；
+- 每个属性允许的候选值。
+
+## 添加元器件图片
+
+```powershell
+electrical-rag add-component `
+  --knowledge "data\index\knowledge.json" `
+  --image "samples\CAD32M7C.png" `
+  --label "继电器" `
+  --component-type "控制元件" `
+  --model "CAD32M7C" `
+  --aliases "K1,中间继电器" `
+  --circuit-types "双电源回路,柜原理" `
+  --source "施耐德样本库"
+```
+
+支持的元数据：
+
+| 字段 | 含义 |
+|---|---|
+| `label` | 标准标签，例如继电器、熔断器、双电源转换开关 |
+| `component-type` | 元器件大类 |
+| `model` | 型号 |
+| `aliases` | 图纸代号、俗称及同义词 |
+| `circuit-types` | 适用回路类型 |
+| `notes` | 视觉特征或识别注意事项 |
+| `source` | 图片来源 |
+
+同一标签应录入不同 CAD 风格、角度和分辨率的多张样本，而不是每个标签只保存一张
+图片。
+
+## 检索元器件样本
+
+按文字和回路检索：
+
+```powershell
+electrical-rag search-components `
+  --knowledge "data\index\knowledge.json" `
+  --query "K1 CAD32M7C" `
+  --circuit-type "双电源回路"
+```
+
+按图片相似度检索：
+
+```powershell
+electrical-rag search-components `
+  --knowledge "data\index\knowledge.json" `
+  --image "samples\query-component.png"
+```
+
+当前内置图像检索使用感知哈希和颜色直方图，不依赖向量数据库，适合原理图符号和
+小规模样本库。样本达到数万张或需要跨风格语义检索时，可以将 `image_index.py`
+替换为 CLIP/SigLIP 嵌入，并把向量保存到 FAISS、Qdrant 或 Milvus；主知识库和分析
+接口不需要改变。
+
+## 配置视觉模型
+
+复制 `.env.example` 中的变量到运行环境。项目调用支持图片输入和 JSON 输出的
+OpenAI 兼容 `chat/completions` 接口：
+
+```powershell
+$env:RAG_LLM_PROVIDER="openai_compatible"
+$env:RAG_LLM_BASE_URL="https://your-endpoint.example/v1"
+$env:RAG_LLM_API_KEY="your-key"
+$env:RAG_LLM_MODEL="your-vision-model"
+```
+
+可接入支持该协议的云端模型或本地推理服务。模型必须能够处理多张页面图片。
+
+系统发送给模型的图片顺序为：待识别 PDF 页面在前，召回的知识库参考图片在后。
+Prompt 明确要求参考图只能辅助识别元器件，不能把参考图上的型号直接当成 PDF 事实。
+
+## 分析 PDF
+
+```powershell
+electrical-rag analyze `
+  --pdf "D:\drawings\example.pdf" `
+  --knowledge "data\index\knowledge.json" `
+  --output "data\output\example.json"
+```
+
+也可以直接把 XLSX 作为知识源：
+
+```powershell
+electrical-rag analyze `
+  --pdf "D:\drawings\example.pdf" `
+  --knowledge "D:\rules\attributes.xlsx"
+```
+
+### 离线诊断
+
+没有模型密钥时，可以运行启发式模式，验证 PDF、知识库和输出链路：
+
+```powershell
+electrical-rag analyze `
+  --provider heuristic `
+  --no-render `
+  --pdf "D:\drawings\example.pdf" `
+  --knowledge "data\index\knowledge.json"
+```
+
+启发式模式不是生产识别模型，只用于开发、测试和故障排查。
+
+## HTTP API
+
+```powershell
+uvicorn electrical_rag.api:app --host 0.0.0.0 --port 8000
+```
+
+请求：
+
+```bash
+curl -X POST http://localhost:8000/analyze \
+  -F "pdf=@example.pdf" \
+  -F "knowledge_path=/app/data/index/knowledge.json"
+```
+
+## 输出约定
+
+```json
+{
+  "document": "example.pdf",
+  "circuit_type": "双电源回路",
+  "circuit_confidence": 0.96,
+  "attributes": [
+    {
+      "code": "SXMC-00000267",
+      "label": "双电源品牌",
+      "value": "ASCO",
+      "confidence": 0.99,
+      "status": "matched",
+      "evidence": [{"page": 1, "text": "ASCO", "region": null}],
+      "notes": ""
+    }
+  ],
+  "extracted_facts": {},
+  "warnings": []
+}
+```
+
+`status` 可能为：
+
+- `matched`：值与知识库枚举一致；
+- `normalized`：近似值已归一化为合法枚举；
+- `out_of_vocabulary`：图纸值明确，但知识库没有收录；
+- `missing`：图纸未提供或无法识别。
+
+## 生产化建议
+
+- 将低于置信度阈值的字段送入人工复核；
+- 保存人工修正值、页面和证据区域，形成训练集；
+- 对标题栏、BOM、主回路等区域增加切图策略；
+- 为关键属性增加确定性电气规则；
+- 按项目和图纸模板划分测试集，避免数据泄漏；
+- 保存知识库版本、模型版本和 Prompt 版本以支持审计。

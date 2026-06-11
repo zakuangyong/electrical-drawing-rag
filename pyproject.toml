@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "electrical-drawing-rag"
+version = "0.1.0"
+description = "RAG pipeline for extracting constrained label-value pairs from electrical drawing PDFs."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "openpyxl>=3.1",
+  "Pillow>=10.0",
+  "pypdf>=5.0",
+  "PyMuPDF>=1.24",
+]
+
+[project.optional-dependencies]
+api = [
+  "fastapi>=0.115",
+  "python-multipart>=0.0.18",
+  "uvicorn>=0.34",
+]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+electrical-rag = "electrical_rag.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+electrical_rag = ["static/*"]
