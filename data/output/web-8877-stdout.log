@@ -1,8 +1,10 @@
-INFO:     127.0.0.1:12127 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:11513 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:11514 - "POST /analyze HTTP/1.1" 200 OK
-INFO:     127.0.0.1:1465 - "GET / HTTP/1.1" 200 OK
-INFO:     127.0.0.1:1465 - "GET /static/styles.css HTTP/1.1" 200 OK
-INFO:     127.0.0.1:11943 - "GET /static/app.js HTTP/1.1" 200 OK
-INFO:     127.0.0.1:1465 - "GET /api/config HTTP/1.1" 200 OK
-INFO:     127.0.0.1:11943 - "GET /api/knowledge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7048 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:14489 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:14490 - "POST /analyze HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2526 - "GET /static/app.js HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:2526 - "GET /api/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:6787 - "GET /api/knowledge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:8436 - "GET /?v=20260612-png-final HTTP/1.1" 200 OK
+INFO:     127.0.0.1:8436 - "GET /static/app.js?v=20260612-png HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:8436 - "GET /api/config HTTP/1.1" 200 OK
+INFO:     127.0.0.1:6133 - "GET /api/knowledge HTTP/1.1" 200 OK

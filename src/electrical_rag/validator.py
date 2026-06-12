@@ -13,13 +13,18 @@ from .models import (
 def validate_attributes(
     schema: CircuitDefinition, payload: dict[str, Any]
 ) -> tuple[list[AttributeResult], list[str]]:
+    raw_items = [
+        item
+        for item in payload.get("attributes", [])
+        if isinstance(item, dict)
+    ]
     raw_by_code = {
         str(item.get("code", "")): item
-        for item in payload.get("attributes", [])
+        for item in raw_items
     }
     raw_by_label = {
         str(item.get("label", "")): item
-        for item in payload.get("attributes", [])
+        for item in raw_items
     }
     warnings = list(payload.get("warnings", []))
     results: list[AttributeResult] = []
@@ -28,6 +33,18 @@ def validate_attributes(
         raw = raw_by_code.get(definition.code) or raw_by_label.get(
             definition.label, {}
         )
+        if not raw:
+            raw, similarity = _nearest_label(
+                definition.label, raw_items
+            )
+            if raw and similarity >= 0.72:
+                original_label = str(raw.get("label", "")).strip()
+                warnings.append(
+                    f"{definition.label}: 已将标签“{original_label}”"
+                    f"纠正为“{definition.label}”。"
+                )
+            else:
+                raw = {}
         value = str(raw.get("value", "图纸未提供")).strip() or "图纸未提供"
         value, status, warning = _normalize_value(
             value, definition.allowed_values
@@ -55,6 +72,27 @@ def validate_attributes(
             )
         )
     return results, _deduplicate(warnings)
+
+
+def _nearest_label(
+    expected: str, raw_items: list[dict[str, Any]]
+) -> tuple[dict[str, Any], float]:
+    candidates = [
+        (
+            SequenceMatcher(
+                None,
+                expected,
+                str(item.get("label", "")).strip(),
+            ).ratio(),
+            item,
+        )
+        for item in raw_items
+        if str(item.get("label", "")).strip()
+    ]
+    if not candidates:
+        return {}, 0.0
+    similarity, item = max(candidates, key=lambda entry: entry[0])
+    return item, similarity
 
 
 def _normalize_value(
@@ -93,4 +131,3 @@ def _clamp_confidence(value: Any) -> float:
 
 def _deduplicate(items: list[str]) -> list[str]:
     return list(dict.fromkeys(item for item in items if item))
-

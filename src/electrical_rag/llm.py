@@ -73,7 +73,7 @@ class OpenAICompatibleModel:
         cached = self._read_cache(cache_key)
         if cached is not None:
             self.cache_hits += 1
-            return cached
+            return _parse_model_json(cached)
         request = urllib.request.Request(
             self.settings.base_url.rstrip("/") + "/chat/completions",
             data=json.dumps(payload).encode("utf-8"),
@@ -87,10 +87,9 @@ class OpenAICompatibleModel:
         )
         self.model_requests += 1
         raw = self._send_with_retry(request)
-        self._write_cache(cache_key, raw)
-
-        content_text = raw["choices"][0]["message"]["content"]
-        return json.loads(_strip_json_fence(content_text))
+        parsed = _parse_model_json(raw)
+        self._write_cache(cache_key, parsed)
+        return parsed
 
     def _send_with_retry(
         self, request: urllib.request.Request
@@ -173,11 +172,94 @@ class OpenAICompatibleModel:
 
 
 def _strip_json_fence(text: str) -> str:
-    stripped = text.strip()
+    stripped = text.lstrip("\ufeff").strip()
     if stripped.startswith("```"):
-        stripped = stripped.split("\n", 1)[1]
-        stripped = stripped.rsplit("```", 1)[0]
+        lines = stripped.splitlines()
+        if lines:
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        stripped = "\n".join(lines)
     return stripped.strip()
+
+
+def _parse_model_json(payload: dict[str, Any]) -> dict[str, Any]:
+    if "choices" not in payload:
+        return payload
+
+    choices = payload.get("choices")
+    if not isinstance(choices, list) or not choices:
+        raise RuntimeError("模型响应中缺少 choices，无法读取结构化结果。")
+
+    choice = choices[0] if isinstance(choices[0], dict) else {}
+    message = choice.get("message")
+    message = message if isinstance(message, dict) else {}
+    candidates = [
+        _content_to_text(message.get("content")),
+        _content_to_text(message.get("output_text")),
+        _content_to_text(payload.get("output_text")),
+        _content_to_text(choice.get("text")),
+        _content_to_text(message.get("reasoning_content")),
+    ]
+    content_text = next((text for text in candidates if text.strip()), "")
+    finish_reason = choice.get("finish_reason") or "unknown"
+    if not content_text:
+        usage = payload.get("usage")
+        usage_text = (
+            f"，usage={json.dumps(usage, ensure_ascii=False)}"
+            if isinstance(usage, dict)
+            else ""
+        )
+        raise RuntimeError(
+            "模型接口返回成功，但结果内容为空"
+            f"（finish_reason={finish_reason}{usage_text}）。"
+            "请检查模型是否支持视觉输入和 JSON 输出，或减少图纸页数/参考图片数量。"
+        )
+
+    stripped = _strip_json_fence(content_text)
+    parse_error: json.JSONDecodeError | None = None
+    candidates_to_parse = [stripped]
+    for opening, closing in (("{", "}"), ("[", "]")):
+        start = stripped.find(opening)
+        end = stripped.rfind(closing)
+        if start >= 0 and end > start:
+            fragment = stripped[start : end + 1]
+            if fragment not in candidates_to_parse:
+                candidates_to_parse.append(fragment)
+
+    for candidate in candidates_to_parse:
+        try:
+            parsed = json.loads(candidate)
+        except json.JSONDecodeError as exc:
+            parse_error = exc
+            continue
+        if not isinstance(parsed, dict):
+            raise RuntimeError(
+                "模型返回了有效 JSON，但顶层不是对象，无法作为抽取结果使用。"
+            )
+        return parsed
+
+    preview = " ".join(stripped.split())[:320]
+    raise RuntimeError(
+        "模型返回内容不是有效 JSON"
+        f"（finish_reason={finish_reason}，响应开头={preview!r}）。"
+    ) from parse_error
+
+
+def _content_to_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    parts: list[str] = []
+    for item in content:
+        if isinstance(item, str):
+            parts.append(item)
+        elif isinstance(item, dict):
+            text = item.get("text") or item.get("output_text")
+            if isinstance(text, str):
+                parts.append(text)
+    return "\n".join(parts)
 
 
 def _request_cache_key(payload: dict[str, Any]) -> str:

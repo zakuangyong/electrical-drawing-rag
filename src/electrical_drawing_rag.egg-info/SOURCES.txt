@@ -19,4 +19,13 @@ src/electrical_rag/pdf_parser.py
 src/electrical_rag/pipeline.py
 src/electrical_rag/prompts.py
 src/electrical_rag/validator.py
+src/electrical_rag/skills/__init__.py
+src/electrical_rag/skills/base.py
+src/electrical_rag/skills/document.py
+src/electrical_rag/skills/output.py
+src/electrical_rag/skills/reasoning.py
+src/electrical_rag/static/app.js
+src/electrical_rag/static/index.html
+src/electrical_rag/static/styles.css
 tests/test_knowledge_base.py
+tests/test_skills.py

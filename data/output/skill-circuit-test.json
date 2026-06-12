@@ -1,0 +1,55 @@
+{
+  "document": "user-symbol-gsd.png",
+  "circuit_type": "双电源回路",
+  "circuit_confidence": 0.55,
+  "attributes": [],
+  "requested_skills": [
+    "circuit-type"
+  ],
+  "detected_components": [],
+  "label_corrections": [],
+  "extracted_facts": {},
+  "warnings": [
+    "1 页没有可提取文本，当前未配置 OCR 引擎，离线规则无法识别这些页面中的文字。"
+  ],
+  "skill_trace": [
+    {
+      "name": "drawing-parse",
+      "status": "completed",
+      "elapsed_ms": 22.7,
+      "details": {
+        "source_format": "png",
+        "pages": 1,
+        "rendered_images": 1
+      }
+    },
+    {
+      "name": "ocr",
+      "status": "completed",
+      "elapsed_ms": 0.01,
+      "details": {
+        "mode": "unavailable",
+        "ocr_pages": 0
+      }
+    },
+    {
+      "name": "circuit-type",
+      "status": "completed",
+      "elapsed_ms": 0.21,
+      "details": {
+        "circuit_type": "双电源回路",
+        "candidate_count": 10,
+        "mode": "heuristic"
+      }
+    },
+    {
+      "name": "result-present",
+      "status": "completed",
+      "elapsed_ms": 0.01,
+      "details": {
+        "attributes": 0,
+        "detected_components": 0
+      }
+    }
+  ]
+}

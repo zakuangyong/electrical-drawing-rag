@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 from electrical_rag.config import Settings
-from electrical_rag.llm import _request_cache_key
+from electrical_rag.llm import _parse_model_json, _request_cache_key
 from electrical_rag.knowledge_base import KnowledgeBase
 from electrical_rag.heuristics import extract
 from electrical_rag.models import AttributeDefinition, CircuitDefinition
@@ -87,6 +87,8 @@ def test_component_image_storage_and_search() -> None:
             label="继电器",
             component_type="控制元件",
             model="CAD32M7C",
+            definition="由输入量驱动并改变关联触点状态的控制元件",
+            standards=["GB/T 4728.7-2022"],
             aliases=["K1"],
             circuit_types=["柜原理"],
         )
@@ -100,6 +102,7 @@ def test_component_image_storage_and_search() -> None:
 
         assert loaded.component_image_path(sample).is_file()
         assert text_matches[0][1].label == "继电器"
+        assert text_matches[0][1].standards == ["GB/T 4728.7-2022"]
         assert image_matches[0][1].id == sample.id
 
 
@@ -161,6 +164,41 @@ def test_request_cache_ignores_png_metadata() -> None:
         assert _request_cache_key(payload(first)) == _request_cache_key(
             payload(second)
         )
+
+
+def test_parse_model_json_handles_fenced_and_wrapped_content() -> None:
+    payload = {
+        "choices": [
+            {
+                "finish_reason": "stop",
+                "message": {
+                    "content": "结果如下：\n```json\n{\"value\": \"GSD\"}\n```"
+                },
+            }
+        ]
+    }
+
+    assert _parse_model_json(payload) == {"value": "GSD"}
+
+
+def test_parse_model_json_reports_empty_content() -> None:
+    payload = {
+        "choices": [
+            {
+                "finish_reason": "length",
+                "message": {"content": ""},
+            }
+        ],
+        "usage": {"total_tokens": 100},
+    }
+
+    try:
+        _parse_model_json(payload)
+    except RuntimeError as exc:
+        assert "结果内容为空" in str(exc)
+        assert "finish_reason=length" in str(exc)
+    else:
+        raise AssertionError("Expected an empty model response to fail.")
 
 
 def _restore_env(key: str, value: str | None) -> None:

@@ -1,0 +1,726 @@
+{
+  "version": 1,
+  "description": "图纸1-3与label-1至label-3建立的元件代号、元件名称和代表性图标关系。",
+  "pairing_rule": {
+    "1.png": "label-1.png",
+    "2.png": "label-2.png",
+    "3.png": "label-3.png"
+  },
+  "symbol_classes": [
+    {
+      "id": "fuse",
+      "name": "低压熔断器",
+      "sample_images": ["assets/component-symbols/fuse.png"]
+    },
+    {
+      "id": "relay",
+      "name": "继电器",
+      "sample_images": [
+        "assets/component-symbols/relay-coil.png",
+        "assets/component-symbols/relay-contact.png"
+      ],
+      "notes": "同一继电器代号可能以线圈、常开触点或常闭触点出现。"
+    },
+    {
+      "id": "time-relay",
+      "name": "时间继电器",
+      "sample_images": ["assets/component-symbols/time-relay.png"]
+    },
+    {
+      "id": "indicator-lamp",
+      "name": "指示灯",
+      "sample_images": ["assets/component-symbols/indicator-lamp.png"]
+    },
+    {
+      "id": "pushbutton",
+      "name": "按钮",
+      "sample_images": ["assets/component-symbols/pushbutton-contact.png"]
+    },
+    {
+      "id": "selector-switch",
+      "name": "转换开关",
+      "sample_images": ["assets/component-symbols/selector-switch.png"]
+    },
+    {
+      "id": "plc",
+      "name": "PLC",
+      "sample_images": ["assets/component-symbols/plc.png"]
+    },
+    {
+      "id": "fan",
+      "name": "风机",
+      "sample_images": ["assets/component-symbols/fan.png"]
+    },
+    {
+      "id": "terminal",
+      "name": "二次端子",
+      "sample_images": ["assets/component-symbols/terminal.png"]
+    },
+    {
+      "id": "circuit-breaker",
+      "name": "断路器",
+      "sample_images": ["assets/component-symbols/circuit-breaker.png"]
+    },
+    {
+      "id": "contactor",
+      "name": "接触器",
+      "sample_images": ["assets/component-symbols/contactor.png"]
+    },
+    {
+      "id": "overload-relay",
+      "name": "过载保护元件",
+      "sample_images": ["assets/component-symbols/overload-relay.png"]
+    },
+    {
+      "id": "current-transformer",
+      "name": "电流互感器",
+      "sample_images": ["assets/component-symbols/current-transformer.png"]
+    },
+    {
+      "id": "meter",
+      "name": "仪表",
+      "sample_images": ["assets/component-symbols/meter.png"]
+    },
+    {
+      "id": "frequency-converter",
+      "name": "变频器",
+      "sample_images": ["assets/component-symbols/frequency-converter.png"]
+    },
+    {
+      "id": "motor",
+      "name": "电动机",
+      "sample_images": ["assets/component-symbols/motor.png"]
+    }
+  ],
+  "drawings": [
+    {
+      "drawing": "1.png",
+      "label_source": "label-1.png",
+      "records": [
+        {
+          "codes": ["K13"],
+          "raw_code": "K13",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K11", "K12", "KA"],
+          "raw_code": "K11,K12,KA",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["1K1", "1K2", "2K1", "2K2"],
+          "raw_code": "1K1,1K2,2K1,2K2",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["FU1", "FU2"],
+          "raw_code": "FU1,FU2",
+          "component_name": "低压熔断器（附件）",
+          "symbol_class": "fuse",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["G1"],
+          "raw_code": "G1",
+          "component_name": "指示灯",
+          "function": "停机指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["R1"],
+          "raw_code": "R1",
+          "component_name": "指示灯",
+          "function": "开机指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["Y1"],
+          "raw_code": "Y1",
+          "component_name": "指示灯",
+          "function": "故障指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SA1"],
+          "raw_code": "SA1",
+          "component_name": "按钮",
+          "function": "手动/切除/自动",
+          "symbol_class": "selector-switch",
+          "status": "confirmed",
+          "notes": "元件名称按标签表原文保留，按功能归入转换开关符号类。"
+        },
+        {
+          "codes": ["SF1"],
+          "raw_code": "SF1",
+          "component_name": "按钮",
+          "function": "启动",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SS1"],
+          "raw_code": "SS1",
+          "component_name": "按钮",
+          "function": "停止",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X01"],
+          "raw_code": "X01",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X02"],
+          "raw_code": "X02",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X03"],
+          "raw_code": "X03",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X04"],
+          "raw_code": "X04",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["XT"],
+          "raw_code": "XT",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["QF"],
+          "raw_code": "QF",
+          "component_name": "断路器",
+          "symbol_class": "circuit-breaker",
+          "status": "inferred",
+          "notes": "标签表注明详见一次系统图；名称依据标准代号和图形推断。"
+        },
+        {
+          "codes": ["KM"],
+          "raw_code": "KM",
+          "component_name": "接触器",
+          "symbol_class": "contactor",
+          "status": "inferred",
+          "notes": "标签表注明详见一次系统图；名称依据标准代号和图形推断。"
+        },
+        {
+          "codes": ["F1"],
+          "raw_code": "F1",
+          "component_name": "过载保护元件",
+          "symbol_class": "overload-relay",
+          "status": "inferred",
+          "notes": "标签表注明详见一次系统图；名称依据主回路图形和97/98辅助触点推断。"
+        },
+        {
+          "codes": ["T1"],
+          "raw_code": "T1",
+          "component_name": "电流互感器",
+          "symbol_class": "current-transformer",
+          "status": "inferred",
+          "notes": "标签表注明详见一次系统图；名称依据图形推断。"
+        },
+        {
+          "codes": ["P1"],
+          "raw_code": "P1",
+          "component_name": "仪表",
+          "function": "DV102",
+          "symbol_class": "meter",
+          "status": "inferred",
+          "notes": "标签表注明详见一次系统图；名称依据图纸中的DV102标注推断。"
+        }
+      ]
+    },
+    {
+      "drawing": "2.png",
+      "label_source": "label-2.png",
+      "records": [
+        {
+          "codes": ["D1"],
+          "raw_code": "D1",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D2", "D3"],
+          "raw_code": "D2,D3",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D4", "D5"],
+          "raw_code": "D4,D5",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D6"],
+          "raw_code": "D6",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K1", "K2", "K11", "K14", "K15"],
+          "raw_code": "K1,K2,K11,K14,K15",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K21", "K22", "KA1", "KA2", "K0", "KP1", "KP2"],
+          "raw_code": "K21,K22,KA1,KA2,K0,KP1,KP2",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K31", "K32", "K41"],
+          "raw_code": "K31,K32,K41",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["FU1", "FU2", "FU3", "FU4", "FU5", "FU6", "FU7"],
+          "raw_code": "FU1,FU2,FU3,FU4,FU5,FU6,FU7",
+          "component_name": "低压熔断器（附件）",
+          "symbol_class": "fuse",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HG"],
+          "raw_code": "HG",
+          "component_name": "指示灯",
+          "function": "停机指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HR1"],
+          "raw_code": "HR1",
+          "component_name": "指示灯",
+          "function": "正转运行",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HR2"],
+          "raw_code": "HR2",
+          "component_name": "指示灯",
+          "function": "反转运行",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HR3"],
+          "raw_code": "HR3",
+          "component_name": "指示灯",
+          "function": "软启动运行指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HR4"],
+          "raw_code": "HR4",
+          "component_name": "指示灯",
+          "function": "旁路运行",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HY1"],
+          "raw_code": "HY1",
+          "component_name": "指示灯",
+          "function": "软启故障指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["HY2"],
+          "raw_code": "HY2",
+          "component_name": "指示灯",
+          "function": "旁路故障指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF1"],
+          "raw_code": "SF1",
+          "component_name": "按钮",
+          "function": "软启正转",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF2"],
+          "raw_code": "SF2",
+          "component_name": "按钮",
+          "function": "软启反转",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF3"],
+          "raw_code": "SF3",
+          "component_name": "按钮",
+          "function": "旁路正转",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF4"],
+          "raw_code": "SF4",
+          "component_name": "按钮",
+          "function": "旁路反转",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SS"],
+          "raw_code": "SS",
+          "component_name": "按钮",
+          "function": "停止",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["KT1", "KT2"],
+          "raw_code": "KT1,KT2",
+          "component_name": "时间继电器",
+          "symbol_class": "time-relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["KT3"],
+          "raw_code": "KT3",
+          "component_name": "继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SA1"],
+          "raw_code": "SA1",
+          "component_name": "转换开关",
+          "function": "手动/切除/自动",
+          "symbol_class": "selector-switch",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SA2"],
+          "raw_code": "SA2",
+          "component_name": "转换开关",
+          "function": "软启/0/旁路",
+          "symbol_class": "selector-switch",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["FAN"],
+          "raw_code": "FAN",
+          "component_name": "风机",
+          "symbol_class": "fan",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X01"],
+          "raw_code": "X01",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X02"],
+          "raw_code": "X02",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["XT"],
+          "raw_code": "XT",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["XX01"],
+          "raw_code": "XX01",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["QF"],
+          "raw_code": "QF",
+          "component_name": "断路器",
+          "symbol_class": "circuit-breaker",
+          "status": "inferred",
+          "notes": "图纸中出现，当前标签截图未列出；名称依据标准代号和图形推断。"
+        },
+        {
+          "codes": ["T1"],
+          "raw_code": "T1",
+          "component_name": "电流互感器",
+          "symbol_class": "current-transformer",
+          "status": "inferred",
+          "notes": "图纸中出现，当前标签截图未列出；名称依据图形推断。"
+        },
+        {
+          "codes": ["RQ"],
+          "raw_code": "RQ",
+          "component_name": "软启动器",
+          "status": "inferred",
+          "notes": "图纸150-F模块旁标注RQ，当前标签截图未列出，需人工确认。"
+        },
+        {
+          "codes": ["KM1", "KM2"],
+          "raw_code": "KM1,KM2",
+          "component_name": "接触器",
+          "symbol_class": "contactor",
+          "status": "inferred",
+          "notes": "图纸中出现，当前标签截图未列出；名称依据标准代号和图形推断。"
+        }
+      ]
+    },
+    {
+      "drawing": "3.png",
+      "label_source": "label-3.png",
+      "records": [
+        {
+          "codes": ["FU3"],
+          "raw_code": "FU3",
+          "component_name": "低压熔断器（附件）",
+          "symbol_class": "fuse",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D2"],
+          "raw_code": "D2",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D3", "D4"],
+          "raw_code": "D3,D4",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["D5"],
+          "raw_code": "D5",
+          "component_name": "PLC",
+          "symbol_class": "plc",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K1", "K2", "K12"],
+          "raw_code": "K1,K2,K12",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K11", "K13"],
+          "raw_code": "K11,K13",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["K31"],
+          "raw_code": "K31",
+          "component_name": "中间继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["FU1", "FU2", "FU4", "FU5"],
+          "raw_code": "FU1,FU2,FU4,FU5",
+          "component_name": "低压熔断器（附件）",
+          "symbol_class": "fuse",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["G1"],
+          "raw_code": "G1",
+          "component_name": "指示灯",
+          "function": "停机指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["R1"],
+          "raw_code": "R1",
+          "component_name": "指示灯",
+          "function": "变频运行指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["R2"],
+          "raw_code": "R2",
+          "component_name": "指示灯",
+          "function": "旁路运行指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["Y1"],
+          "raw_code": "Y1",
+          "component_name": "指示灯",
+          "function": "变频故障指示",
+          "symbol_class": "indicator-lamp",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF1"],
+          "raw_code": "SF1",
+          "component_name": "按钮",
+          "function": "变频运行",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SF2"],
+          "raw_code": "SF2",
+          "component_name": "按钮",
+          "function": "旁路运行",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SS1"],
+          "raw_code": "SS1",
+          "component_name": "按钮",
+          "function": "停止",
+          "symbol_class": "pushbutton",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["KT1"],
+          "raw_code": "KT1",
+          "component_name": "继电器",
+          "symbol_class": "relay",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SA1"],
+          "raw_code": "SA1",
+          "component_name": "转换开关",
+          "function": "手动/切除/自动",
+          "symbol_class": "selector-switch",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["SA2"],
+          "raw_code": "SA2",
+          "component_name": "转换开关",
+          "function": "变频/0/旁路",
+          "symbol_class": "selector-switch",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["FAN1", "FAN2"],
+          "raw_code": "FAN1,FAN2",
+          "component_name": "风机",
+          "symbol_class": "fan",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X01"],
+          "raw_code": "X01",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["X02"],
+          "raw_code": "X02",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["XT"],
+          "raw_code": "XT",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["XX01"],
+          "raw_code": "XX01",
+          "component_name": "二次端子",
+          "symbol_class": "terminal",
+          "status": "confirmed"
+        },
+        {
+          "codes": ["TA"],
+          "raw_code": "TA",
+          "component_name": "电流互感器",
+          "symbol_class": "current-transformer",
+          "status": "inferred",
+          "notes": "label-3中TA,V1所在行的元件名称显示为“日期”，疑似表格错误；名称依据图形推断。"
+        },
+        {
+          "codes": ["V1"],
+          "raw_code": "V1",
+          "component_name": "变频器",
+          "symbol_class": "frequency-converter",
+          "status": "inferred",
+          "notes": "label-3中TA,V1所在行的元件名称显示为“日期”，疑似表格错误；名称依据20F11NC图形标注推断。"
+        },
+        {
+          "codes": ["QF"],
+          "raw_code": "QF",
+          "component_name": "断路器",
+          "symbol_class": "circuit-breaker",
+          "status": "inferred",
+          "notes": "图纸中出现，标签截图未明确列出；名称依据标准代号和图形推断。"
+        },
+        {
+          "codes": ["KM1", "KM2"],
+          "raw_code": "KM1,KM2",
+          "component_name": "接触器",
+          "symbol_class": "contactor",
+          "status": "inferred",
+          "notes": "图纸中出现，标签截图未明确列出；名称依据标准代号和图形推断。"
+        },
+        {
+          "codes": ["MTR"],
+          "raw_code": "MTR",
+          "component_name": "三相电动机",
+          "symbol_class": "motor",
+          "status": "inferred",
+          "notes": "图纸中出现MTR 3符号，标签截图未明确列出。"
+        }
+      ]
+    }
+  ]
+}

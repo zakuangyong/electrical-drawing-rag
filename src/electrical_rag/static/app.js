@@ -1,10 +1,11 @@
-const state = { file: null, result: null, config: null, knowledge: null };
+const state = { file: null, result: null, config: null, knowledge: null, skills: null };
 const $ = (id) => document.getElementById(id);
 
 const elements = {
   form: $("analysisForm"), pdfInput: $("pdfInput"), dropZone: $("dropZone"),
   dropTitle: $("dropTitle"), dropHint: $("dropHint"), fileCard: $("fileCard"),
-  fileName: $("fileName"), fileSize: $("fileSize"), removeFile: $("removeFile"),
+  fileName: $("fileName"), fileSize: $("fileSize"), fileIcon: $("fileIcon"),
+  removeFile: $("removeFile"),
   submit: $("submitButton"), reset: $("resetButton"), formMessage: $("formMessage"),
   status: $("systemStatus"), modelName: $("modelName"), knowledgeSummary: $("knowledgeSummary"),
   componentCount: $("componentCount"), empty: $("emptyState"), loading: $("loadingState"),
@@ -15,7 +16,8 @@ const elements = {
   list: $("attributeList"), filter: $("attributeFilter"), visibleCount: $("visibleCount"),
   facts: $("factsGrid"), warningBox: $("warningBox"), warningList: $("warningList"),
   json: $("jsonOutput"), copy: $("copyButton"), download: $("downloadButton"),
-  forceRefresh: $("forceRefresh"), toast: $("toast")
+  forceRefresh: $("forceRefresh"), toast: $("toast"),
+  skillPresets: $("skillPresets"), skillOptions: $("skillOptions")
 };
 
 document.addEventListener("DOMContentLoaded", init);
@@ -23,10 +25,11 @@ document.addEventListener("DOMContentLoaded", init);
 async function init() {
   bindEvents();
   try {
-    const [config, knowledge] = await Promise.all([
-      fetchJson("/api/config"), fetchJson("/api/knowledge")
+    const [config, knowledge, skills] = await Promise.all([
+      fetchJson("/api/config"), fetchJson("/api/knowledge"), fetchJson("/api/skills")
     ]);
-    state.config = config; state.knowledge = knowledge;
+    state.config = config; state.knowledge = knowledge; state.skills = skills;
+    renderSkillControls(skills);
     elements.status.classList.add("online");
     elements.status.querySelector("span:last-child").textContent = "推理服务在线";
     elements.modelName.textContent = config.model || "离线规则";
@@ -57,21 +60,66 @@ function bindEvents() {
   elements.filter.addEventListener("input", renderAttributes);
   elements.copy.addEventListener("click", copyJson);
   elements.download.addEventListener("click", downloadJson);
+  elements.skillPresets.addEventListener("click", handleSkillPreset);
+  elements.skillOptions.addEventListener("change", updateSkillPresetState);
   document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => activateTab(tab.dataset.tab)));
+}
+
+function renderSkillControls(catalog) {
+  elements.skillPresets.innerHTML = catalog.presets.map((preset) =>
+    `<button class="preset-button" type="button" data-skills="${escapeHtml(preset.skills.join(","))}">${escapeHtml(preset.name)}</button>`
+  ).join("");
+  const defaults = new Set(catalog.default_skills || []);
+  elements.skillOptions.innerHTML = catalog.skills.map((skill) =>
+    `<label class="skill-card">
+      <input type="checkbox" name="selected_skill" value="${escapeHtml(skill.id)}" ${defaults.has(skill.id) ? "checked" : ""} />
+      <span class="skill-card-copy">
+        <strong>${escapeHtml(skill.name)}</strong>
+        <small>${escapeHtml(skill.description)}</small>
+      </span>
+      <span class="skill-call-count">${Number(skill.model_calls) ? `${Number(skill.model_calls)} 次模型` : "规则执行"}</span>
+    </label>`
+  ).join("");
+  updateSkillPresetState();
+}
+
+function handleSkillPreset(event) {
+  const button = event.target.closest("[data-skills]");
+  if (!button) return;
+  const selected = new Set(button.dataset.skills.split(",").filter(Boolean));
+  elements.skillOptions.querySelectorAll('input[name="selected_skill"]').forEach((input) => {
+    input.checked = selected.has(input.value);
+  });
+  updateSkillPresetState();
+}
+
+function selectedSkills() {
+  return [...elements.skillOptions.querySelectorAll('input[name="selected_skill"]:checked')].map((input) => input.value);
+}
+
+function updateSkillPresetState() {
+  const selected = selectedSkills().sort().join(",");
+  elements.skillPresets.querySelectorAll("[data-skills]").forEach((button) => {
+    button.classList.toggle("active", button.dataset.skills.split(",").sort().join(",") === selected);
+  });
+  elements.submit.disabled = !state.file || selectedSkills().length === 0;
+  elements.formMessage.textContent = selectedSkills().length ? "" : "请至少选择一个 Skill。";
 }
 
 function setFile(file) {
   if (!file) return;
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-    elements.formMessage.textContent = "请选择 PDF 格式的图纸。"; return;
+  const extension = file.name.toLowerCase().split(".").pop();
+  if (!["pdf", "png"].includes(extension)) {
+    elements.formMessage.textContent = "请选择 PDF 或 PNG 格式的图纸。"; return;
   }
   clearResult();
   state.file = file; elements.formMessage.textContent = "";
   elements.fileName.textContent = file.name;
   elements.fileSize.textContent = formatBytes(file.size);
+  elements.fileIcon.textContent = extension.toUpperCase();
   elements.fileCard.classList.remove("hidden");
   elements.dropZone.classList.add("hidden");
-  elements.submit.disabled = false;
+  elements.submit.disabled = selectedSkills().length === 0;
 }
 
 function clearFile() {
@@ -96,10 +144,17 @@ async function runAnalysis(event) {
   event.preventDefault();
   if (!state.file) return;
   setLoading(true);
+  const skills = selectedSkills();
+  if (!skills.length) {
+    elements.formMessage.textContent = "请至少选择一个 Skill。";
+    setLoading(false);
+    return;
+  }
   const data = new FormData();
-  data.append("pdf", state.file);
+  data.append("drawing", state.file);
   data.append("provider", new FormData(elements.form).get("provider"));
   data.append("force_refresh", elements.forceRefresh.checked ? "true" : "false");
+  data.append("selected_skills", JSON.stringify(skills));
   try {
     const response = await fetch("/analyze", { method: "POST", body: data });
     const payload = await response.json();
@@ -114,14 +169,14 @@ async function runAnalysis(event) {
 }
 
 function setLoading(active) {
-  elements.submit.disabled = active || !state.file;
+  elements.submit.disabled = active || !state.file || selectedSkills().length === 0;
   elements.submit.classList.toggle("loading", active);
   elements.submit.querySelector(".button-label").textContent = active ? "推理执行中" : "开始推理";
   if (active) {
     elements.formMessage.textContent = ""; elements.empty.classList.add("hidden");
     elements.content.classList.add("hidden"); elements.actions.classList.add("hidden");
     elements.loading.classList.remove("hidden");
-    const messages = ["渲染页面并提取文本层...", "检索回路类型与元器件样本...", "调用多模态模型进行属性抽取..."];
+    const messages = ["解析图纸并提取文本层...", "检索回路类型与元器件样本...", "调用多模态模型进行属性抽取..."];
     let index = 0; elements.loadingText.textContent = messages[0];
     state.loadingTimer = setInterval(() => { index = Math.min(index + 1, messages.length - 1); elements.loadingText.textContent = messages[index]; }, 12000);
   } else if (state.loadingTimer) {
@@ -132,12 +187,12 @@ function setLoading(active) {
 function renderResult(result) {
   elements.loading.classList.add("hidden"); elements.empty.classList.add("hidden");
   elements.content.classList.remove("hidden"); elements.actions.classList.remove("hidden");
-  elements.circuitType.textContent = result.circuit_type;
-  elements.circuitConfidence.textContent = percent(result.circuit_confidence);
-  const matched = result.attributes.filter((item) => ["matched", "normalized"].includes(item.status)).length;
+  elements.circuitType.textContent = result.circuit_type || "未执行";
+  elements.circuitConfidence.textContent = result.circuit_type ? percent(result.circuit_confidence) : "--";
+  const matched = result.attributes.filter((item) => ["matched", "normalized", "raw"].includes(item.status)).length;
   const missing = result.attributes.filter((item) => item.status === "missing").length;
   elements.attributeTotal.textContent = result.attributes.length;
-  elements.attributeBreakdown.textContent = `${matched} 已识别 · ${missing} 未提供`;
+  elements.attributeBreakdown.textContent = result.attributes.length ? `${matched} 已识别 · ${missing} 未提供` : "本次未执行标签抽取";
   elements.elapsedTime.textContent = `${result.meta?.elapsed_seconds ?? "--"} s`;
   const meta = result.meta || {};
   if (meta.provider === "heuristic") {
@@ -159,25 +214,40 @@ function renderAttributes() {
   const items = state.result.attributes.filter((item) =>
     !query || `${item.label} ${item.value} ${item.code}`.toLowerCase().includes(query)
   );
-  elements.visibleCount.textContent = `${items.length} / ${state.result.attributes.length}`;
-  elements.list.innerHTML = items.map((item) => {
-    const evidence = item.evidence?.length
-      ? item.evidence.map((entry) => `<p><strong>第 ${entry.page} 页</strong> ${escapeHtml(entry.text)}</p>`).join("")
-      : `<p>${escapeHtml(item.notes || "无可定位证据")}</p>`;
-    return `<article class="attribute-card">
-      <div class="attribute-main">
-        <div class="attribute-label"><strong>${escapeHtml(item.label)}</strong><code>${escapeHtml(item.code)}</code></div>
-        <div class="attribute-value ${item.status}">${escapeHtml(item.value)}</div>
-        <div class="confidence-badge ${item.confidence < .7 ? "low" : ""}">${percent(item.confidence)}</div>
-      </div>
-      <div class="evidence"><strong>识别依据</strong>${evidence}</div>
-    </article>`;
-  }).join("") || `<div class="empty-state"><p>没有符合筛选条件的属性。</p></div>`;
+  const showCircuitType = !query || `回路类型 ${state.result.circuit_type}`.toLowerCase().includes(query);
+  const visibleRows = items.length + (showCircuitType ? 1 : 0);
+  const totalRows = state.result.attributes.length + 1;
+  elements.visibleCount.textContent = `${visibleRows} / ${totalRows}`;
+  const circuitRow = showCircuitType
+    ? `<tr>
+        <td class="attribute-table-label">回路类型</td>
+        <td class="attribute-table-value">${escapeHtml(state.result.circuit_type || "-")}</td>
+      </tr>`
+    : "";
+  const attributeRows = items.map((item) => {
+    return `<tr>
+      <td class="attribute-table-label">${escapeHtml(item.label)}</td>
+      <td class="attribute-table-value ${escapeHtml(item.status)}">
+        <span>${escapeHtml(formatAttributeValue(item))}</span>
+      </td>
+    </tr>`;
+  }).join("");
+  elements.list.innerHTML = visibleRows
+    ? `<div class="attribute-table-wrap">
+        <table class="attribute-table">
+          <colgroup><col class="label-column" /><col /></colgroup>
+          <thead><tr><th scope="col">标签</th><th scope="col">标签值</th></tr></thead>
+          <tbody>${circuitRow}${attributeRows}</tbody>
+        </table>
+      </div>`
+    : `<div class="attribute-empty"><p>没有符合筛选条件的标签。</p></div>`;
 }
 
 function renderFacts(result) {
   const entries = Object.entries(result.extracted_facts || {});
   const components = result.detected_components || [];
+  const corrections = result.label_corrections || [];
+  const trace = result.skill_trace || [];
   const componentCards = components.map((item) => `<article class="fact-card detected-component">
     <span>${escapeHtml(item.component_type || "图形 / 元器件")}</span>
     <strong>${escapeHtml(item.label || "未命名")}</strong>
@@ -187,8 +257,18 @@ function renderFacts(result) {
   const factCards = entries.map(([key, value]) =>
     `<article class="fact-card"><span>${escapeHtml(key)}</span><strong>${escapeHtml(formatFactValue(value))}</strong></article>`
   ).join("");
-  elements.facts.innerHTML = components.length || entries.length
-    ? `${components.length ? `<h3 class="facts-title">识别到的图形 / 元器件</h3>${componentCards}` : ""}${entries.length ? `<h3 class="facts-title">其他信息</h3>${factCards}` : ""}`
+  const correctionCards = corrections.map((item) => `<article class="fact-card correction-card">
+    <span>${escapeHtml((item.changes || []).join(" + ") || "correction")}</span>
+    <strong>${escapeHtml(item.corrected_label || item.original_label || "标签")}</strong>
+    <p>${escapeHtml(item.original_label || "-")}：${escapeHtml(item.original_value || "-")} → ${escapeHtml(item.corrected_value || "-")}</p>
+  </article>`).join("");
+  const traceCards = trace.map((item) => `<article class="fact-card skill-trace-card">
+    <span>${escapeHtml(item.status || "unknown")}</span>
+    <strong>${escapeHtml(item.name || "skill")}</strong>
+    <small>${Number(item.elapsed_ms || 0).toFixed(2)} ms</small>
+  </article>`).join("");
+  elements.facts.innerHTML = components.length || corrections.length || entries.length || trace.length
+    ? `${components.length ? `<h3 class="facts-title">识别到的图形 / 元器件</h3>${componentCards}` : ""}${corrections.length ? `<h3 class="facts-title">标签纠错</h3>${correctionCards}` : ""}${entries.length ? `<h3 class="facts-title">其他信息</h3>${factCards}` : ""}${trace.length ? `<h3 class="facts-title">Skill 执行轨迹</h3>${traceCards}` : ""}`
     : `<p>没有识别到额外图形或补充信息。</p>`;
   const warnings = result.warnings || [];
   elements.warningBox.classList.toggle("hidden", !warnings.length);
@@ -209,7 +289,7 @@ async function copyJson() {
 function downloadJson() {
   const blob = new Blob([JSON.stringify(state.result, null, 2)], { type: "application/json;charset=utf-8" });
   const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
-  link.download = `${state.result.document.replace(/\.pdf$/i, "")}-result.json`; link.click();
+  link.download = `${state.result.document.replace(/\.(pdf|png)$/i, "")}-result.json`; link.click();
   URL.revokeObjectURL(link.href); showToast("结果已下载");
 }
 
@@ -224,6 +304,13 @@ function showToast(message) {
   clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => elements.toast.classList.remove("show"), 2600);
 }
 function percent(value) { return `${Math.round((Number(value) || 0) * 100)}%`; }
+function formatAttributeValue(item) {
+  const value = String(item.value || "").trim();
+  if (item.status === "missing" || !value || value === "图纸未提供" || value === "未识别") return "-";
+  const prefix = "属性值库未收录:";
+  if (value.startsWith(prefix)) return `${value.slice(prefix.length).trim()}（属性值库未收录）`;
+  return value;
+}
 function formatFactValue(value) { return typeof value === "string" ? value : JSON.stringify(value); }
 function formatBytes(value) { if (value < 1024) return `${value} B`; if (value < 1048576) return `${(value / 1024).toFixed(1)} KB`; return `${(value / 1048576).toFixed(1)} MB`; }
 function escapeHtml(value) { return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char])); }

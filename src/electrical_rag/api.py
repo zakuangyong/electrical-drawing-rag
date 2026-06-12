@@ -18,6 +18,7 @@ except ImportError as exc:
 from .config import Settings
 from .knowledge_base import KnowledgeBase
 from .pipeline import RagPipeline
+from .skills import public_skill_catalog
 
 app = FastAPI(title="Electrical Drawing RAG", version="0.1.0")
 STATIC_DIR = Path(__file__).with_name("static")
@@ -28,7 +29,10 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 @app.get("/health")
@@ -70,23 +74,36 @@ def knowledge() -> dict:
     }
 
 
+@app.get("/api/skills")
+def skills() -> dict[str, object]:
+    return public_skill_catalog()
+
+
 @app.post("/analyze")
 def analyze(
-    pdf: UploadFile = File(...),
+    drawing: UploadFile | None = File(None),
+    pdf: UploadFile | None = File(None),
     provider: str | None = Form(None),
     knowledge_path: str | None = Form(None),
     force_refresh: bool = Form(False),
+    selected_skills: str | None = Form(None),
 ) -> dict:
-    if not pdf.filename or not pdf.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="请上传 PDF 文件")
+    upload = drawing or pdf
+    if upload is None or not upload.filename:
+        raise HTTPException(status_code=400, detail="请上传图纸文件")
+    suffix = Path(upload.filename).suffix.lower()
+    if suffix not in {".pdf", ".png"}:
+        raise HTTPException(
+            status_code=400, detail="仅支持 PDF 或 PNG 格式的图纸"
+        )
     source = Path(knowledge_path).expanduser() if knowledge_path else DEFAULT_KNOWLEDGE
     if not source.is_file():
         raise HTTPException(status_code=404, detail=f"知识库不存在: {source}")
 
     with tempfile.TemporaryDirectory(prefix="electrical-rag-api-") as temp:
-        pdf_path = Path(temp) / (pdf.filename or "drawing.pdf")
-        with pdf_path.open("wb") as output:
-            shutil.copyfileobj(pdf.file, output)
+        input_path = Path(temp) / Path(upload.filename).name
+        with input_path.open("wb") as output:
+            shutil.copyfileobj(upload.file, output)
         knowledge_base = (
             KnowledgeBase.from_xlsx(source)
             if source.suffix.lower() == ".xlsx"
@@ -100,7 +117,11 @@ def analyze(
         started = time.perf_counter()
         try:
             pipeline = RagPipeline(knowledge_base, settings)
-            result = pipeline.analyze(pdf_path)
+            requested_skills = _parse_selected_skills(selected_skills)
+            result = pipeline.analyze(
+                input_path,
+                selected_skills=requested_skills,
+            )
         except Exception as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         payload = result.to_dict()
@@ -113,5 +134,21 @@ def analyze(
                 getattr(pipeline.model, "model_requests", 0)
             ),
             "cache_hits": int(getattr(pipeline.model, "cache_hits", 0)),
+            "requested_skills": result.requested_skills,
+            "executed_skills": [
+                item["name"] for item in result.skill_trace
+            ],
         }
         return payload
+
+
+def _parse_selected_skills(value: str | None) -> list[str] | None:
+    if value is None or not value.strip():
+        return None
+    stripped = value.strip()
+    if stripped.startswith("["):
+        parsed = json.loads(stripped)
+        if not isinstance(parsed, list):
+            raise ValueError("selected_skills 必须是字符串数组。")
+        return [str(item).strip() for item in parsed if str(item).strip()]
+    return [item.strip() for item in stripped.split(",") if item.strip()]

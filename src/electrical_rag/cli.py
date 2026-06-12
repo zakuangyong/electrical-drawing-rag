@@ -35,9 +35,10 @@ def main() -> None:
                 settings.provider = args.provider
             knowledge_base = _load_knowledge_base(args.knowledge)
             result = RagPipeline(knowledge_base, settings).analyze(
-                args.pdf,
+                args.input,
                 work_dir=args.work_dir,
                 render=not args.no_render,
+                selected_skills=_split_values(args.skills) or None,
             )
             output = json.dumps(
                 result.to_dict(), ensure_ascii=False, indent=2
@@ -100,6 +101,8 @@ def main() -> None:
                 label=args.label,
                 component_type=args.component_type or "",
                 model=args.model or "",
+                definition=args.definition or "",
+                standards=_split_values(args.standards),
                 aliases=_split_values(args.aliases),
                 circuit_types=_split_values(args.circuit_types),
                 notes=args.notes or "",
@@ -138,6 +141,8 @@ def main() -> None:
                             "label": sample.label,
                             "component_type": sample.component_type,
                             "model": sample.model,
+                            "definition": sample.definition,
+                            "standards": sample.standards,
                             "aliases": sample.aliases,
                             "circuit_types": sample.circuit_types,
                             "image_path": str(
@@ -178,7 +183,7 @@ def _split_values(value: str | None) -> list[str]:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="electrical-rag",
-        description="Extract constrained label-value pairs from electrical PDFs.",
+        description="Extract constrained label-value pairs from electrical drawings.",
     )
     subparsers = parser.add_subparsers(dest="command")
 
@@ -186,8 +191,16 @@ def _build_parser() -> argparse.ArgumentParser:
     build.add_argument("--xlsx", required=True)
     build.add_argument("--output", required=True)
 
-    analyze = subparsers.add_parser("analyze", help="Analyze one PDF.")
-    analyze.add_argument("--pdf", required=True)
+    analyze = subparsers.add_parser(
+        "analyze", help="Analyze one PDF or PNG drawing."
+    )
+    analyze.add_argument(
+        "--input",
+        "--pdf",
+        dest="input",
+        required=True,
+        help="PDF or PNG drawing. --pdf remains available for compatibility.",
+    )
     analyze.add_argument(
         "--knowledge",
         required=True,
@@ -206,7 +219,14 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze.add_argument(
         "--no-render",
         action="store_true",
-        help="Use PDF text only; intended for offline diagnostics.",
+        help="Skip PDF rendering; intended for offline diagnostics.",
+    )
+    analyze.add_argument(
+        "--skills",
+        help=(
+            "Comma-separated public Skills: circuit-type, "
+            "component-recognition, attribute-extract, label-correction."
+        ),
     )
 
     add_component = subparsers.add_parser(
@@ -218,6 +238,10 @@ def _build_parser() -> argparse.ArgumentParser:
     add_component.add_argument("--label", required=True)
     add_component.add_argument("--component-type")
     add_component.add_argument("--model")
+    add_component.add_argument("--definition")
+    add_component.add_argument(
+        "--standards", help="Comma-separated standards or reference documents."
+    )
     add_component.add_argument(
         "--aliases", help="Comma-separated aliases or drawing codes."
     )
